@@ -1,4 +1,6 @@
-﻿namespace Anywhere;
+﻿using Microsoft.EntityFrameworkCore;
+
+namespace Anywhere;
 
 internal static class Program {
   /// <summary>
@@ -13,10 +15,15 @@ internal static class Program {
     // To customize application configuration such as set high DPI settings or default font,
     // see https://aka.ms/applicationconfiguration.
     ApplicationConfiguration.Initialize();
-    // Follow the OS light/dark preference using WinForms' built-in color mode.
+    // The design canvas is dark only; native menus and scrollbars follow.
 #pragma warning disable WFO5001 // Application.SetColorMode is experimental (dark mode).
-    Application.SetColorMode(SystemColorMode.System);
+    Application.SetColorMode(SystemColorMode.Dark);
 #pragma warning restore WFO5001
+
+    // The splash reads profiles before any ChatForm opens, so the schema must be current first.
+    using (var db = new Anywhere.Models.AnywhereDbContext(Anywhere.Models.AnywhereDbContext.DefaultDbPath())) {
+      db.Database.Migrate();
+    }
 
     var splash = new SplashForm();
     var tray = new TrayIcon(splash);

@@ -1,159 +1,141 @@
+using Anywhere.Controls;
+using Anywhere.Design;
+
 namespace Anywhere;
 
 partial class AgentProfileForm {
-  private System.ComponentModel.IContainer components = null;
-
-  private System.Windows.Forms.ListBox profileList;
-  private System.Windows.Forms.TableLayoutPanel fieldGrid;
-  private System.Windows.Forms.Label nameLabel;
-  private System.Windows.Forms.Label commandLabel;
-  private System.Windows.Forms.Label argsLabel;
-  private System.Windows.Forms.Label workingDirLabel;
-  private System.Windows.Forms.TextBox nameBox;
-  private System.Windows.Forms.TextBox commandBox;
-  private System.Windows.Forms.TextBox argsBox;
-  private System.Windows.Forms.TextBox workingDirBox;
-  private System.Windows.Forms.FlowLayoutPanel buttonRow;
-  private System.Windows.Forms.Button newButton;
-  private System.Windows.Forms.Button saveButton;
-  private System.Windows.Forms.Button deleteButton;
-
-  protected override void Dispose(bool disposing) {
-    if (disposing && (components != null))
-      components.Dispose();
-    base.Dispose(disposing);
-  }
-
-  #region Windows Form Designer generated code
+  private readonly SurfacePanel sidebar = new();
+  private readonly RowList profileList = new();
+  private readonly TableLayoutPanel content = new();
+  private readonly LabeledField nameField = new("Name");
+  private readonly LabeledField commandField = new("Command");
+  private readonly LabeledField argsField = new("Args (comma-separated)");
+  private readonly LabeledField workingDirField = new("Default Directory (Optional)");
+  private readonly CardPanel modelsCard = new("Models");
+  private readonly RoundedButton addModelButton = new();
+  private readonly RowList modelList = new();
+  private readonly TableLayoutPanel footer = new();
+  private readonly FlowLayoutPanel footerRight = new();
+  private readonly RoundedButton testButton = new();
+  private readonly Label statusLabel = new();
+  private readonly RoundedButton newButton = new();
+  private readonly RoundedButton deleteButton = new();
+  private readonly RoundedButton saveButton = new();
 
   private void InitializeComponent() {
-    components = new System.ComponentModel.Container();
-    profileList = new System.Windows.Forms.ListBox();
-    fieldGrid = new System.Windows.Forms.TableLayoutPanel();
-    nameLabel = new System.Windows.Forms.Label();
-    commandLabel = new System.Windows.Forms.Label();
-    argsLabel = new System.Windows.Forms.Label();
-    workingDirLabel = new System.Windows.Forms.Label();
-    nameBox = new System.Windows.Forms.TextBox();
-    commandBox = new System.Windows.Forms.TextBox();
-    argsBox = new System.Windows.Forms.TextBox();
-    workingDirBox = new System.Windows.Forms.TextBox();
-    buttonRow = new System.Windows.Forms.FlowLayoutPanel();
-    newButton = new System.Windows.Forms.Button();
-    saveButton = new System.Windows.Forms.Button();
-    deleteButton = new System.Windows.Forms.Button();
+    SuspendLayout();
 
-    //
-    // profileList
-    //
-    profileList.Dock = System.Windows.Forms.DockStyle.Left;
-    profileList.Width = 180;
-    profileList.IntegralHeight = false;
-    profileList.SelectedIndexChanged += OnProfileSelected;
-    //
-    // nameLabel
-    //
-    nameLabel.Text = "Name";
-    nameLabel.AutoSize = true;
-    nameLabel.Anchor = System.Windows.Forms.AnchorStyles.Left;
-    //
-    // commandLabel
-    //
-    commandLabel.Text = "Command";
-    commandLabel.AutoSize = true;
-    commandLabel.Anchor = System.Windows.Forms.AnchorStyles.Left;
-    //
-    // argsLabel
-    //
-    argsLabel.Text = "Args (comma-separated)";
-    argsLabel.AutoSize = true;
-    argsLabel.Anchor = System.Windows.Forms.AnchorStyles.Left;
-    //
-    // workingDirLabel
-    //
-    workingDirLabel.Text = "Default directory (optional)";
-    workingDirLabel.AutoSize = true;
-    workingDirLabel.Anchor = System.Windows.Forms.AnchorStyles.Left;
-    //
-    // nameBox
-    //
-    nameBox.Dock = System.Windows.Forms.DockStyle.Fill;
-    //
-    // commandBox
-    //
-    commandBox.Dock = System.Windows.Forms.DockStyle.Fill;
-    //
-    // argsBox
-    //
-    argsBox.Dock = System.Windows.Forms.DockStyle.Fill;
-    //
-    // workingDirBox
-    //
-    workingDirBox.Dock = System.Windows.Forms.DockStyle.Fill;
-    //
-    // fieldGrid
-    //
-    fieldGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-    fieldGrid.ColumnCount = 2;
-    fieldGrid.RowCount = 5;
-    fieldGrid.Padding = new System.Windows.Forms.Padding(12);
-    fieldGrid.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 150F));
-    fieldGrid.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-    for (int i = 0; i < 4; i++)
-      fieldGrid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
-    fieldGrid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-    fieldGrid.Controls.Add(nameLabel, 0, 0);
-    fieldGrid.Controls.Add(nameBox, 1, 0);
-    fieldGrid.Controls.Add(commandLabel, 0, 1);
-    fieldGrid.Controls.Add(commandBox, 1, 1);
-    fieldGrid.Controls.Add(argsLabel, 0, 2);
-    fieldGrid.Controls.Add(argsBox, 1, 2);
-    fieldGrid.Controls.Add(workingDirLabel, 0, 3);
-    fieldGrid.Controls.Add(workingDirBox, 1, 3);
-    //
-    // newButton
-    //
-    newButton.Text = "New";
-    newButton.AutoSize = true;
-    newButton.Click += OnNewClicked;
-    //
-    // saveButton
-    //
-    saveButton.Text = "Save";
-    saveButton.AutoSize = true;
-    saveButton.Click += OnSaveClicked;
-    //
-    // deleteButton
-    //
-    deleteButton.Text = "Delete";
-    deleteButton.AutoSize = true;
-    deleteButton.Enabled = false;
-    deleteButton.Click += OnDeleteClicked;
-    //
-    // buttonRow
-    //
-    buttonRow.Dock = System.Windows.Forms.DockStyle.Bottom;
-    buttonRow.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-    buttonRow.AutoSize = true;
-    buttonRow.Padding = new System.Windows.Forms.Padding(8);
-    buttonRow.Controls.Add(saveButton);
-    buttonRow.Controls.Add(deleteButton);
-    buttonRow.Controls.Add(newButton);
-    //
-    // AgentProfileForm
-    //
-    Controls.Add(fieldGrid);
-    Controls.Add(buttonRow);
-    Controls.Add(profileList);
-
-    AutoScaleMode = AutoScaleMode.Font;
-    ClientSize = new Size(640, 360);
-    FormBorderStyle = FormBorderStyle.FixedDialog;
-    MinimizeBox = false;
-    MaximizeBox = false;
-    StartPosition = FormStartPosition.CenterParent;
     Text = "Agent Profiles";
-  }
+    ClientSize = new Size(720, 520);
+    StartPosition = FormStartPosition.CenterParent;
+    MaximizeBox = false;
+    MinimizeBox = false;
+    ShowInTaskbar = false;
 
-  #endregion
+    //
+    // sidebar + profileList
+    //
+    sidebar.Dock = DockStyle.Left;
+    sidebar.Width = 170;
+    sidebar.BackColor = Colors.Chrome;
+    sidebar.Borders = Edges.Right;
+    sidebar.Padding = new Padding(8, 8, 9, 8);
+    profileList.Dock = DockStyle.Fill;
+    profileList.BackColor = Colors.Chrome;
+    profileList.RowHeight = 34;
+    profileList.RoundedSelection = true;
+    profileList.InlinePadding = 10;
+    profileList.SelectedIndexChanged += OnProfileSelected;
+    sidebar.Controls.Add(profileList);
+
+    //
+    // content: four fields, models card, footer
+    //
+    content.Dock = DockStyle.Fill;
+    content.Padding = new Padding(20, 16, 20, 16);
+    content.ColumnCount = 1;
+    content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+    content.RowCount = 6;
+    for (var i = 0; i < 4; i++) content.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
+    content.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+    content.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
+
+    foreach (var (field, row) in new[] { (nameField, 0), (commandField, 1), (argsField, 2), (workingDirField, 3) }) {
+      field.Dock = DockStyle.Fill;
+      field.Margin = new Padding(0, 0, 0, 12);
+      content.Controls.Add(field, 0, row);
+    }
+
+    //
+    // modelsCard: rounded 8px card, header row plus divided rows
+    //
+    modelsCard.Dock = DockStyle.Fill;
+    addModelButton.Text = "Add Model";
+    addModelButton.Font = Typography.Ui(12);
+    addModelButton.Height = 24;
+    addModelButton.InlinePadding = 10;
+    addModelButton.Click += OnAddModelClicked;
+    modelsCard.SetHeaderRight(addModelButton);
+
+    modelList.Dock = DockStyle.Fill;
+    modelList.RowHeight = 34;
+    modelList.Dividers = true;
+    modelList.InlinePadding = 12;
+    modelList.DeleteRequested += OnRemoveModelRequested;
+    modelsCard.Body.Controls.Add(modelList);
+    content.Controls.Add(modelsCard, 0, 4);
+
+    //
+    // footer
+    //
+    footer.Dock = DockStyle.Fill;
+    footer.Margin = new Padding(0);
+    footer.Padding = new Padding(0, 12, 0, 0);
+    footer.ColumnCount = 3;
+    footer.RowCount = 1;
+    footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+    footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+    footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+    footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+    testButton.Text = "Test Connection";
+    testButton.Click += OnTestClicked;
+    statusLabel.AutoSize = false;
+    statusLabel.Dock = DockStyle.Fill;
+    statusLabel.Margin = new Padding(10, 0, 10, 0);
+    statusLabel.Font = Typography.Ui(12);
+    statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+    statusLabel.ForeColor = Colors.Muted;
+
+    footerRight.Dock = DockStyle.Fill;
+    footerRight.Margin = new Padding(0);
+    footerRight.AutoSize = true;
+    footerRight.WrapContents = false;
+    footerRight.FlowDirection = FlowDirection.LeftToRight;
+    newButton.Text = "New";
+    newButton.Click += OnNewClicked;
+    newButton.Margin = new Padding(0, 0, 8, 0);
+    deleteButton.Text = "Delete";
+    deleteButton.Click += OnDeleteClicked;
+    deleteButton.Margin = new Padding(0, 0, 8, 0);
+    deleteButton.Enabled = false;
+    saveButton.Text = "Save";
+    saveButton.Look = ButtonLook.Accent;
+    saveButton.Click += OnSaveClicked;
+    footerRight.Controls.Add(newButton);
+    footerRight.Controls.Add(deleteButton);
+    footerRight.Controls.Add(saveButton);
+
+    footer.Controls.Add(testButton, 0, 0);
+    footer.Controls.Add(statusLabel, 1, 0);
+    footer.Controls.Add(footerRight, 2, 0);
+    content.Controls.Add(footer, 0, 5);
+
+    //
+    // form body. Docking resolves last-added-first: content fills what the sidebar leaves.
+    //
+    Controls.Add(content);
+    Controls.Add(sidebar);
+    ResumeLayout(false);
+  }
 }

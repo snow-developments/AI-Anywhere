@@ -11,29 +11,30 @@ namespace Anywhere;
 /// hides it to the tray rather than exiting the app; the user exits via the
 /// tray icon's Exit menu item.
 /// </summary>
-public partial class SplashForm : Form {
+public partial class SplashForm : DarkForm {
   internal SplashForm() {
     InitializeComponent();
     Shown += SplashForm_Shown;
   }
 
-  private void TitleBar_MouseDown(object? sender, MouseEventArgs e) {
-    if (e.Button != MouseButtons.Left) {
+  private void RecentList_ItemActivated(object? sender, EventArgs e) {
+    if (recentList.SelectedTag is not int sessionId) {
       return;
     }
-    WindowDrag.Begin(Handle);
-  }
-
-  private void RecentList_Resize(object? sender, EventArgs e) {
-    recentList.Columns[0].Width = recentList.ClientSize.Width;
-  }
-
-  private void RecentList_DoubleClick(object? sender, EventArgs e) {
-    if (recentList.SelectedItems.Count == 0) {
-      return;
-    }
-    int sessionId = Convert.ToInt32(recentList.SelectedItems[0].Tag);
     OpenConversation(sessionId);
+  }
+
+  private async void RecentList_ArchiveRequested(object? tag) {
+    if (tag is not int sessionId) {
+      return;
+    }
+    try {
+      using var db = new AnywhereDbContext(AnywhereDbContext.DefaultDbPath());
+      await new Persistence.SessionRepository(db).ArchiveAsync(sessionId);
+      await LoadRecentSessionsAsync();
+    } catch (Exception ex) {
+      Debug.WriteLine($"SplashForm: failed to archive session {sessionId}: {ex}");
+    }
   }
 
   private async void SplashForm_Shown(object? sender, EventArgs e) {
@@ -42,9 +43,8 @@ public partial class SplashForm : Form {
       await LoadProfilesAsync();
     } catch (Exception ex) {
       // Don't crash the splash if the DB isn't ready or anything else goes
-      // wrong. Show the empty state and surface the error in a placeholder
-      // row so it's visible during smoke testing.
-      recentList.Items.Add(new ListViewItem("(failed to load recent)"));
+      // wrong. Show the error in a placeholder row so it's visible during smoke testing.
+      recentList.SetRows([new ListRow("Could not load conversations.")]);
       Debug.WriteLine($"SplashForm: failed to load recent chats: {ex}");
     }
   }
@@ -54,23 +54,16 @@ public partial class SplashForm : Form {
     var repo = new Persistence.SessionRepository(db);
     var sessions = await repo.ListAllAsync();
     if (sessions.Count == 0) {
-      recentList.Items.Add(new ListViewItem("No recent conversations."));
+      recentList.SetRows([new ListRow("No recent conversations.")]);
       return;
     }
-    foreach (var s in sessions) {
-      var item = new ListViewItem($"#{s.Id}  {s.WorkingDir}  ({s.CreatedAt:yyyy-MM-dd HH:mm})") {
-        Tag = s.Id
-      };
-      recentList.Items.Add(item);
-    }
+    recentList.SetRows(sessions.Select(s => new ListRow(s.WorkingDir, DateText.RelativeDay(s.CreatedAt), s.Id)));
   }
 
   private async Task LoadProfilesAsync() {
     using var db = new AnywhereDbContext(AnywhereDbContext.DefaultDbPath());
     var all = await new Persistence.ProfileRepository(db).ListAllAsync();
-    profilePicker.DisplayMember = nameof(AgentProfile.Name);
-    profilePicker.DataSource = null;
-    profilePicker.DataSource = all;
+    profilePicker.SetItems(all, p => p.Name);
   }
 
   private async Task ManageProfilesAsync() {

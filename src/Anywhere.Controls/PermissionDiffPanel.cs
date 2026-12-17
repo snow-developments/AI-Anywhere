@@ -3,106 +3,71 @@
 namespace Anywhere.Controls;
 
 /// <summary>
-/// Docked prompt shown when the agent requests permission for a tool call.
-/// Hugs its content: a one-line description, an optional old/new diff (only
-/// when the tool call carries diff content), and the action buttons. Collapses
-/// to zero height when nothing is pending.
+/// Docked card shown when the agent requests permission for a tool call: bold tool name, one-line
+/// description, an optional diff (only when the tool call carries diff content), and the actions
+/// Deny, Allow for This Session, Allow Once. Collapses when nothing is pending.
 /// </summary>
-public sealed class PermissionDiffPanel : TableLayoutPanel {
-  private const int diffHeight = 120;
+public sealed class PermissionDiffPanel : D2DControl {
+  private const int maxDiffHeight = 132;
+  private readonly Font titleFont = Typography.Ui(13, FontStyle.Bold);
+  private readonly Font descriptionFont = Typography.Ui(12);
+  private readonly DiffView diff = new() { Visible = false };
+  private readonly RoundedButton deny = new() { Text = "Deny", Look = ButtonLook.Danger };
+  private readonly RoundedButton allowAlways = new() { Text = "Allow for This Session" };
+  private readonly RoundedButton allowOnce = new() { Text = "Allow Once", Look = ButtonLook.Success };
+
+  private string? currentRequestId;
+  private string tool = string.Empty;
+  private string description = string.Empty;
+  private bool hasDiff;
 
   public event Action<string, PermissionOutcome>? OutcomeChosen;
 
-  private readonly Label description = new() {
-    AutoSize = true,
-    Margin = new Padding(Spacing.Tiny, Spacing.Tiny, Spacing.Tiny, Spacing.Small),
-  };
-
-  private readonly TableLayoutPanel diffHost = new() {
-    Dock = DockStyle.Fill,
-    ColumnCount = 2,
-    RowCount = 1,
-    Height = diffHeight,
-    Margin = new Padding(0, 0, 0, Spacing.Small),
-    Visible = false,
-  };
-
-  private readonly TextBox oldContent = new() {
-    Multiline = true,
-    ReadOnly = true,
-    Dock = DockStyle.Fill,
-    ScrollBars = ScrollBars.Vertical,
-    WordWrap = false,
-  };
-
-  private readonly TextBox newContent = new() {
-    Multiline = true,
-    ReadOnly = true,
-    Dock = DockStyle.Fill,
-    ScrollBars = ScrollBars.Vertical,
-    WordWrap = false,
-  };
-
-  // Distinct labels: "once" applies to this call only; "always" whitelists the
-  // tool for the rest of the session. Sharing the word "Allow" with no
-  // qualifier (the old "Allow" / "Allow Always" pair, which also clipped to
-  // "Allow" / "Allow" at the default button width) gave the user two
-  // identical-looking buttons.
-  private readonly Button allowOnce = MakeButton("Allow once");
-  private readonly Button allowAlways = MakeButton("Allow always");
-  private readonly Button deny = MakeButton("Deny");
-
-  private string? currentRequestId;
-
   public PermissionDiffPanel() {
     Dock = DockStyle.Bottom;
-    AutoSize = true;
-    AutoSizeMode = AutoSizeMode.GrowAndShrink;
-    ColumnCount = 1;
-    RowCount = 3;
-    Padding = new Padding(Spacing.Small);
+    BackColor = Colors.Background;
     Visible = false;
-
-    ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-    diffHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-    diffHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-    diffHost.Controls.Add(oldContent, 0, 0);
-    diffHost.Controls.Add(newContent, 1, 0);
-
-    var buttonRow = new FlowLayoutPanel {
-      AutoSize = true,
-      AutoSizeMode = AutoSizeMode.GrowAndShrink,
-      Margin = new Padding(0),
-      Dock = DockStyle.Fill,
-    };
-    buttonRow.Controls.AddRange(new Control[] { allowOnce, allowAlways, deny });
-
-    Controls.Add(description, 0, 0);
-    Controls.Add(diffHost, 0, 1);
-    Controls.Add(buttonRow, 0, 2);
-
+    Controls.Add(diff);
+    Controls.Add(deny);
+    Controls.Add(allowAlways);
+    Controls.Add(allowOnce);
     allowOnce.Click += (_, _) => Choose(PermissionOutcome.Allow);
     allowAlways.Click += (_, _) => Choose(PermissionOutcome.AllowAlways);
     deny.Click += (_, _) => Choose(PermissionOutcome.Deny);
   }
 
+  private int DiffHeight => hasDiff ? Math.Min(maxDiffHeight, diff.ContentHeight + 8) : 0;
+
   public void ShowRequest(PermissionRequest request) {
     currentRequestId = request.RequestId;
-    description.Text = $"{request.ToolName}: {request.Description}";
-
-    var hasDiff = !string.IsNullOrEmpty(request.OldContent) || !string.IsNullOrEmpty(request.NewContent);
-    oldContent.Text = request.OldContent ?? string.Empty;
-    newContent.Text = request.NewContent ?? string.Empty;
-    diffHost.Visible = hasDiff;
-
+    tool = request.ToolName;
+    description = request.Description;
+    hasDiff = !string.IsNullOrEmpty(request.OldContent) || !string.IsNullOrEmpty(request.NewContent);
+    diff.SetDiff(request.OldContent, request.NewContent);
+    diff.Visible = hasDiff;
+    // 12 pad, 20 title, 18 description, optional 8 + diff, 12 gap, 32 buttons, 12 pad, 8 below the card.
+    Height = 12 + 20 + 18 + (hasDiff ? 8 + DiffHeight : 0) + 12 + 32 + 12 + 8;
     Visible = true;
+    PerformLayout();
+    Invalidate();
   }
 
-  protected override void OnSizeChanged(EventArgs e) {
-    base.OnSizeChanged(e);
-    // Let the description wrap instead of forcing the panel wider.
-    var usable = ClientSize.Width - Padding.Horizontal - description.Margin.Horizontal;
-    if (usable > 0) description.MaximumSize = new Size(usable, 0);
+  protected override void OnLayout(LayoutEventArgs levent) {
+    base.OnLayout(levent);
+    var left = 16 + 12;
+    var width = Math.Max(0, Width - 32 - 24);
+    var y = 12 + 20 + 18;
+    if (hasDiff) {
+      diff.SetBounds(left, y + 8, width, DiffHeight);
+      y += 8 + DiffHeight;
+    }
+    y += 12;
+    var x = Width - 16 - 12;
+    foreach (var button in new[] { allowOnce, allowAlways, deny }) {
+      x -= button.Width;
+      button.Location = new Point(x, y);
+      x -= 8;
+    }
   }
 
   private void Choose(PermissionOutcome outcome) {
@@ -112,11 +77,19 @@ public sealed class PermissionDiffPanel : TableLayoutPanel {
     Visible = false;
   }
 
-  private static Button MakeButton(string text) => new() {
-    Text = text,
-    AutoSize = true,
-    AutoSizeMode = AutoSizeMode.GrowAndShrink,
-    Margin = new Padding(0, 0, Spacing.Small, 0),
-    Padding = new Padding(Spacing.Small, Spacing.Tiny, Spacing.Small, Spacing.Tiny),
-  };
+  protected override void Render(D2DCanvas canvas, Rectangle bounds) {
+    var card = new RectangleF(16, 0, bounds.Width - 32, bounds.Height - 8);
+    canvas.FillRoundRect(card, 8, Colors.Surface);
+    canvas.StrokeRoundRect(card, 8, Colors.Border);
+    canvas.Text(tool, new RectangleF(card.X + 12, 12, card.Width - 24, 20), Colors.Text, titleFont);
+    canvas.Text(description, new RectangleF(card.X + 12, 32, card.Width - 24, 18), Colors.Muted, descriptionFont);
+  }
+
+  protected override void Dispose(bool disposing) {
+    if (disposing) {
+      titleFont.Dispose();
+      descriptionFont.Dispose();
+    }
+    base.Dispose(disposing);
+  }
 }

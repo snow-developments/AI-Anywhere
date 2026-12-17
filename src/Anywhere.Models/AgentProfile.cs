@@ -13,5 +13,10 @@ public sealed class AgentProfile {
   /// <see cref="Session.WorkingDir"/>.
   /// </summary>
   public string? WorkingDir { get; set; }
+  /// <summary>
+  /// Models offered in the chat window's model menu. Filled by Test Connection
+  /// from the agent's own list and editable by hand.
+  /// </summary>
+  public List<AgentModel> Models { get; set; } = new();
   public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -4,4 +4,5 @@
   <Project Path="src/Anywhere.Models/Anywhere.Models.csproj" />
   <Project Path="src/Anywhere.Tests/Anywhere.Tests.csproj" />
   <Project Path="src/Anywhere/Anywhere.csproj" />
+  <Project Path=".agents/tools/FormShot/FormShot.csproj" />
 </Solution>

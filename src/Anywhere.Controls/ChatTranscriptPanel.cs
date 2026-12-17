@@ -11,8 +11,13 @@ public sealed class ChatTranscriptPanel : FlowLayoutPanel {
     AutoScroll = true;
     WrapContents = false;
     Dock = DockStyle.Fill;
+    BackColor = Colors.Background;
+    Padding = new Padding(16, 12, 16, 12);
     ClientSizeChanged += (_, _) => ResizeBubbles();
   }
+
+  /// <summary>Number of messages shown.</summary>
+  public int MessageCount => Controls.Count;
 
   public void AppendMessage(string role, string markdown) =>
     AddBubble(RoleOf(role), markdown);
@@ -44,20 +49,17 @@ public sealed class ChatTranscriptPanel : FlowLayoutPanel {
     _ => ChatRole.Agent,
   };
 
-  // Bubbles shrink-wrap their content up to ~3/4 of the transcript width; user
-  // messages hug the right edge (via left Margin), everyone else the left.
+  // Bubbles shrink-wrap their content up to 70% (user) or 78% (agent) of the
+  // transcript width; user messages hug the right edge, everyone else the left.
   private void LayoutBubble(ChatBubble bubble) {
-    var avail = Math.Max(0, ClientSize.Width - Spacing.Medium);
-    var cap = Math.Max(Spacing.ExtraLarge, avail * 3 / 4);
+    var avail = Math.Max(0, ClientSize.Width - Padding.Horizontal);
+    var cap = Math.Max(120, avail * (bubble.Role == ChatRole.User ? 70 : 78) / 100);
 
     bubble.Width = Math.Min(bubble.Measure(cap).Width, cap);
     bubble.Height = bubble.LayoutBody();
 
-    var side = Spacing.Small;
-    var offset = bubble.Role == ChatRole.User
-      ? Math.Max(side, avail - bubble.Width)
-      : side;
-    bubble.Margin = new Padding(offset, Spacing.Tiny, side, Spacing.Tiny);
+    var left = bubble.Role == ChatRole.User ? Math.Max(0, avail - bubble.Width) : 0;
+    bubble.Margin = new Padding(left, 6, 0, 6);
   }
 
   private void ResizeBubbles() {

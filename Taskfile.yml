@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+tasks:
+  default:
+    desc: Build the solution
+    cmds:
+      - task: build
+
+  build:
+    desc: Build the solution
+    cmds:
+      - dotnet build Anywhere.slnx
+
+  clean:
+    desc: Remove build outputs
+    cmds:
+      - dotnet clean Anywhere.slnx
+
+  run:
+    desc: Run the app
+    cmds:
+      - dotnet run --project src/Anywhere/Anywhere.csproj

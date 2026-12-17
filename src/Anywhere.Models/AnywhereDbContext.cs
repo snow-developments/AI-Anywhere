@@ -12,7 +12,9 @@ public sealed class AnywhereDbContext : DbContext {
   public DbSet<Session> Sessions => Set<Session>();
   public DbSet<Message> Messages => Set<Message>();
 
+  /// <summary>Database location; the <c>ANYWHERE_DB</c> environment variable overrides it (visual-check tooling).</summary>
   public static string DefaultDbPath() {
+    if (Environment.GetEnvironmentVariable("ANYWHERE_DB") is { Length: > 0 } overridePath) return overridePath;
     string dir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Anywhere");
@@ -35,5 +37,14 @@ public sealed class AnywhereDbContext : DbContext {
         .HasConversion(
             v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
             v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new());
+
+    modelBuilder.Entity<AgentProfile>()
+        .Property(p => p.Models)
+        .HasConversion(
+            v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+            // An empty column (rows migrated while the default was "") reads as no models.
+            v => string.IsNullOrWhiteSpace(v)
+              ? new List<AgentModel>()
+              : JsonSerializer.Deserialize<List<AgentModel>>(v, (JsonSerializerOptions?)null) ?? new());
   }
 }

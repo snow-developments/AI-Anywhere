@@ -34,6 +34,26 @@ public class SessionRepositoryTests : IDisposable {
     Assert.Equal(@"C:\two", Assert.Single(fetched).WorkingDir);
   }
 
+  [Fact]
+  public async Task ArchiveAsync_hides_session_from_list_but_keeps_row() {
+    var profiles = new ProfileRepository(db);
+    int profileId = await profiles.InsertAsync(new AgentProfile {
+      Name = "Agent",
+      Command = "agent",
+      Args = Array.Empty<string>(),
+      Env = new System.Collections.Generic.Dictionary<string, string>(),
+    });
+
+    var sessions = new SessionRepository(db);
+    int kept = await sessions.InsertAsync(profileId, @"C:\kept");
+    int archived = await sessions.InsertAsync(profileId, @"C:\archived");
+
+    await sessions.ArchiveAsync(archived);
+
+    Assert.Equal(kept, Assert.Single(await sessions.ListAllAsync()).Id);
+    Assert.NotNull((await db.Sessions.FindAsync(archived))!.ArchivedAt);
+  }
+
   public void Dispose() {
     db.Dispose();
     Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

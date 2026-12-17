@@ -1,12 +1,16 @@
 ﻿using Anywhere.Agents;
 using Anywhere.Controls;
+using Anywhere.Design;
 using Anywhere.Models;
 using Anywhere.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anywhere;
 
-public partial class ChatForm : Form {
+public partial class ChatForm : DarkForm {
+  private readonly ContextMenuStrip modelMenu = new() { Font = Typography.Ui(13) };
+  private List<AgentProfile> profileList = [];
+  private AgentProfile? selectedProfile;
   private AnywhereDbContext? db;
   private AgentProcess? agent;
   private MessageRepository? messages;
@@ -16,7 +20,6 @@ public partial class ChatForm : Form {
   private CancellationTokenSource? sendCts;
 
   private readonly AgentProfile? startingProfile;
-  private bool populatingPicker;
 
   /// <summary>
   /// The conversation's working directory — a per-conversation runtime choice,
@@ -36,7 +39,15 @@ public partial class ChatForm : Form {
     permissionPanel.OutcomeChosen += OnPermissionOutcomeChosen;
     inputPanel.SendRequested += OnSendRequested;
     inputPanel.CancelRequested += OnCancelRequested;
-    changeDirButton.Click += OnChangeDirClicked;
+    inputPanel.FolderRequested += () => OnChangeDirClicked(null, EventArgs.Empty);
+    folderPill.Click += OnChangeDirClicked;
+    agentPill.Click += (_, _) => ShowProfileMenu();
+    modelPill.Click += (_, _) => modelMenu.Show(modelPill, new Point(0, modelPill.Height + 4));
+    settingsButton.Click += (_, _) => ShowSettingsMenu();
+    historyButton.Click += async (_, _) => await ToggleHistoryAsync();
+    historyPanel.NewChatRequested += () => OpenChat(selectedProfile, null);
+    historyPanel.RowActivated += OnHistoryRowActivated;
+    historyPanel.ArchiveRequested += OnHistoryArchiveRequested;
     Load += OnLoad;
     FormClosed += OnFormClosed;
   }
@@ -51,6 +62,7 @@ public partial class ChatForm : Form {
       messages = new MessageRepository(db);
 
       await ReloadProfilesAsync(startingProfile?.Id);
+      RebuildModelMenu();
 
       // The working directory is always an explicit per-conversation choice.
       // The splash flow supplies one; if it didn't (e.g. ChatForm opened
@@ -58,7 +70,7 @@ public partial class ChatForm : Form {
       currentWorkingDir ??= PromptForDirectory(SelectedProfile?.WorkingDir);
       if (currentWorkingDir is null) {
         transcript.AppendMessage("system", "No working directory chosen. Pick one to start the agent.");
-        UpdateChangeDirButton();
+        UpdateFolderPill();
         return;
       }
 
@@ -82,19 +94,96 @@ public partial class ChatForm : Form {
       all = await profiles.ListAllAsync();
     }
 
-    populatingPicker = true;
-    profilePicker.ComboBox.DisplayMember = nameof(AgentProfile.Name);
-    profilePicker.Items.Clear();
-    foreach (var p in all) profilePicker.Items.Add(p);
-
+    profileList = all;
     var target = selectId is { } id
       ? all.FindIndex(p => p.Id == id)
       : -1;
-    profilePicker.SelectedIndex = target >= 0 ? target : (all.Count > 0 ? 0 : -1);
-    populatingPicker = false;
+    selectedProfile = target >= 0 ? all[target] : all.FirstOrDefault();
+    agentPill.Text = selectedProfile?.Name ?? "No Agent";
   }
 
-  private AgentProfile? SelectedProfile => profilePicker.SelectedItem as AgentProfile;
+  private AgentProfile? SelectedProfile => selectedProfile;
+
+  private void ShowProfileMenu() {
+    var menu = new ContextMenuStrip { Font = Typography.Ui(13) };
+    foreach (var profile in profileList) {
+      var item = new ToolStripMenuItem(profile.Name) { Checked = profile.Id == selectedProfile?.Id };
+      item.Click += async (_, _) => await ChooseProfileAsync(profile);
+      menu.Items.Add(item);
+    }
+    menu.Items.Add(new ToolStripSeparator());
+    menu.Items.Add(new ToolStripMenuItem("Manage Profiles…", null, OnManageProfilesClicked));
+    menu.Closed += (_, _) => menu.BeginInvoke(menu.Dispose);
+    menu.Show(agentPill, new Point(0, agentPill.Height + 4));
+  }
+
+  private void ShowSettingsMenu() {
+    var menu = new ContextMenuStrip { Font = Typography.Ui(13) };
+    menu.Items.Add(new ToolStripMenuItem("Manage Profiles…", null, OnManageProfilesClicked));
+    menu.Items.Add(new ToolStripMenuItem("Debug Log") { Checked = debugLog.Visible, ShortcutKeyDisplayString = "Ctrl+D", Tag = "debug" });
+    ((ToolStripMenuItem)menu.Items[1]).Click += OnToggleDebugLog;
+    menu.Closed += (_, _) => menu.BeginInvoke(menu.Dispose);
+    menu.Show(settingsButton, new Point(settingsButton.Width, settingsButton.Height + 4), ToolStripDropDownDirection.BelowLeft);
+  }
+
+  protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, Keys keyData) {
+    if (keyData == (Keys.Control | Keys.D)) {
+      OnToggleDebugLog(null, EventArgs.Empty);
+      return true;
+    }
+    return base.ProcessCmdKey(ref msg, keyData);
+  }
+
+  /// <summary>Lay out the header: pills flow from the left, the icon buttons pin right.</summary>
+  private void LayoutHeader() {
+    const int gap = 8;
+    var y = (headerBar.Height - 1 - agentPill.Height) / 2;
+    var x = 16;
+    foreach (var pill in new[] { agentPill, modelPill, folderPill }) {
+      pill.Location = new Point(x, y);
+      x += pill.Width + gap;
+    }
+    historyButton.Location = new Point(headerBar.Width - 16 - historyButton.Width, (headerBar.Height - 1 - historyButton.Height) / 2);
+    settingsButton.Location = new Point(historyButton.Left - gap - settingsButton.Width, historyButton.Top);
+    var room = settingsButton.Left - gap - folderPill.Left;
+    folderPill.MaxWidth = Math.Max(120, room);
+  }
+
+  private async Task ToggleHistoryAsync() {
+    historyPanel.Visible = !historyPanel.Visible;
+    if (historyPanel.Visible) await LoadHistoryAsync();
+  }
+
+  private async Task LoadHistoryAsync() {
+    if (sessions is null) return;
+    var all = await sessions.ListAllAsync();
+    historyPanel.SetRows(all.Select(s => new ListRow(
+      new DirectoryInfo(s.WorkingDir).Name is { Length: > 0 } name ? name : s.WorkingDir,
+      DateText.RelativeDay(s.CreatedAt),
+      s)));
+  }
+
+  private async void OnHistoryArchiveRequested(object? tag) {
+    if (tag is not Session session || sessions is null) {
+      return;
+    }
+    try {
+      await sessions.ArchiveAsync(session.Id);
+      await LoadHistoryAsync();
+    } catch (Exception ex) {
+      transcript.AppendMessage("system", $"Failed to archive conversation: {ex.Message}");
+    }
+  }
+
+  private void OnHistoryRowActivated(object? tag) {
+    if (tag is not Session session) return;
+    OpenChat(profileList.FirstOrDefault(p => p.Id == session.ProfileId) ?? selectedProfile, session.WorkingDir);
+  }
+
+  private void OpenChat(AgentProfile? profile, string? workingDir) {
+    var form = new ChatForm(profile, workingDir) { Owner = Owner };
+    form.Show();
+  }
 
   /// <summary>
   /// (Re)start the agent subprocess for the currently selected profile,
@@ -109,7 +198,7 @@ public partial class ChatForm : Form {
 
     var profile = SelectedProfile;
     if (profile is null) {
-      transcript.AppendMessage("system", "No agent profile configured. Use Agent ▸ Manage Profiles…");
+      transcript.AppendMessage("system", "No agent profile configured. Use Settings ▸ Manage Profiles…");
       return;
     }
 
@@ -136,7 +225,52 @@ public partial class ChatForm : Form {
     await next.StartAsync();
     agent = next;
     restartBar.Visible = false;
-    UpdateChangeDirButton();
+    UpdateFolderPill();
+    RebuildModelMenu();
+  }
+
+  /// <summary>
+  /// The model menu is a function of the selected agent: the models the running
+  /// agent reports, else the profile's saved list, plus a Customize item that
+  /// opens Agent Profiles.
+  /// </summary>
+  private void RebuildModelMenu() {
+    var available = agent?.AvailableModels is { Count: > 0 } live
+      ? live
+      : SelectedProfile?.Models ?? [];
+    var currentId = agent?.CurrentModelId;
+
+    modelMenu.Items.Clear();
+    foreach (var model in available) {
+      var item = new ToolStripMenuItem(model.Name) {
+        Tag = model,
+        Checked = model.Id == currentId,
+        ToolTipText = model.Id,
+      };
+      item.Click += OnModelChosen;
+      modelMenu.Items.Add(item);
+    }
+    if (available.Count > 0) modelMenu.Items.Add(new ToolStripSeparator());
+    var customize = new ToolStripMenuItem("Customize…");
+    customize.Click += OnManageProfilesClicked;
+    modelMenu.Items.Add(customize);
+
+    modelPill.Text = available.FirstOrDefault(m => m.Id == currentId)?.Name ?? "Model";
+  }
+
+  private async void OnModelChosen(object? sender, EventArgs e) {
+    if (sender is not ToolStripMenuItem { Tag: AgentModel model }) return;
+    if (agent is null) {
+      transcript.AppendMessage("system", "Start the agent before choosing a model.");
+      return;
+    }
+    try {
+      await agent.SetModelAsync(model.Id);
+      RebuildModelMenu();
+      transcript.AppendMessage("system", $"Model set to {model.Name}.");
+    } catch (Exception ex) {
+      transcript.AppendMessage("system", $"Failed to set model: {ex.Message}");
+    }
   }
 
   /// <summary>
@@ -176,12 +310,7 @@ public partial class ChatForm : Form {
     return dialog.ShowDialog(this) == DialogResult.OK ? dialog.SelectedPath : null;
   }
 
-  private void UpdateChangeDirButton() {
-    changeDirButton.Text = currentWorkingDir is null
-      ? "(no directory)"
-      : new DirectoryInfo(currentWorkingDir).Name;
-    changeDirButton.ToolTipText = currentWorkingDir ?? "Choose a working directory";
-  }
+  private void UpdateFolderPill() => folderPill.Text = currentWorkingDir ?? "(no directory)";
 
   private async void OnRestartAgentClicked(object? sender, EventArgs e) {
     restartBar.Visible = false;
@@ -193,13 +322,15 @@ public partial class ChatForm : Form {
     }
   }
 
-  private void OnToggleDebugLog(object? sender, EventArgs e) =>
-    debugLog.Visible = debugLogMenuItem.Checked;
+  private void OnToggleDebugLog(object? sender, EventArgs e) => debugLog.Visible = !debugLog.Visible;
 
-  private async void OnProfilePickerChanged(object? sender, EventArgs e) {
-    if (populatingPicker || agent is null) return;
+  private async Task ChooseProfileAsync(AgentProfile profile) {
+    if (profile.Id == selectedProfile?.Id) return;
+    selectedProfile = profile;
+    agentPill.Text = profile.Name;
+    if (agent is null) return;
     try {
-      transcript.AppendMessage("system", $"Switched to profile “{SelectedProfile?.Name}”.");
+      transcript.AppendMessage("system", $"Switched to profile “{profile.Name}”.");
       await StartAgentAsync();
     } catch (Exception ex) {
       transcript.AppendMessage("system", $"Failed to switch profile: {ex.Message}");
@@ -211,6 +342,7 @@ public partial class ChatForm : Form {
     using var form = new AgentProfileForm(profiles);
     form.ShowDialog(this);
     await ReloadProfilesAsync(SelectedProfile?.Id);
+    RebuildModelMenu();
   }
 
   private async void OnSendRequested() {
@@ -220,6 +352,7 @@ public partial class ChatForm : Form {
     if (string.IsNullOrWhiteSpace(text)) return;
     inputPanel.InputBox.Clear();
 
+    inputPanel.ShowSuggestions = false;
     transcript.AppendMessage("user", text);
     await messages.InsertAsync(sessionId, "user", text, null);
 

@@ -134,6 +134,25 @@ public sealed class AgentProcess : IDisposable {
       McpServers = [],
     });
     sessionId = sessionResult.SessionId;
+    AvailableModels = sessionResult.Models?.AvailableModels
+      .Select(m => new AgentModel(m.Name, m.ModelId)).ToList() ?? [];
+    CurrentModelId = sessionResult.Models?.CurrentModelId;
+  }
+
+  /// <summary>Models the agent reported at <c>session/new</c>; empty if it reports none.</summary>
+  public IReadOnlyList<AgentModel> AvailableModels { get; private set; } = [];
+
+  public string? CurrentModelId { get; private set; }
+
+  public async Task SetModelAsync(string modelId) {
+    if (connection is null || sessionId is null) {
+      throw new InvalidOperationException("StartAsync must complete before SetModelAsync.");
+    }
+    await connection.SetSessionModelAsync(new SetSessionModelRequest {
+      SessionId = sessionId,
+      ModelId = modelId,
+    });
+    CurrentModelId = modelId;
   }
 
   public async Task<PromptResult> SendPromptAsync(string text, CancellationToken cancellationToken = default) {

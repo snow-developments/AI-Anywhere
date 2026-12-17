@@ -1,29 +1,25 @@
+using Anywhere.Controls;
+using Anywhere.Design;
+
 namespace Anywhere;
 
 partial class ChatForm {
-  /// <summary>
-  ///  Required designer variable.
-  /// </summary>
-  private System.ComponentModel.IContainer components = null;
+  private System.ComponentModel.IContainer? components = null;
 
-  private Anywhere.Controls.ChatTranscriptPanel transcript;
-  private Anywhere.Controls.PermissionDiffPanel permissionPanel;
-  private Anywhere.Controls.ChatInputPanel inputPanel;
-  private Anywhere.Controls.DebugLog debugLog;
-  private System.Windows.Forms.Panel restartBar;
-  private System.Windows.Forms.Button restartButton;
-  private System.Windows.Forms.MenuStrip menuStrip;
-  private System.Windows.Forms.ToolStripMenuItem viewMenu;
-  private System.Windows.Forms.ToolStripMenuItem debugLogMenuItem;
-  private System.Windows.Forms.ToolStripMenuItem agentMenu;
-  private System.Windows.Forms.ToolStripMenuItem manageProfilesMenuItem;
-  private System.Windows.Forms.ToolStripComboBox profilePicker;
-  private System.Windows.Forms.ToolStripButton changeDirButton;
+  private ChatTranscriptPanel transcript = null!;
+  private PermissionDiffPanel permissionPanel = null!;
+  private ChatInputPanel inputPanel = null!;
+  private DebugLog debugLog = null!;
+  private SurfacePanel restartBar = null!;
+  private RoundedButton restartButton = null!;
+  private SurfacePanel headerBar = null!;
+  private PillButton agentPill = null!;
+  private PillButton modelPill = null!;
+  private PillButton folderPill = null!;
+  private IconButton settingsButton = null!;
+  private IconButton historyButton = null!;
+  private HistoryPanel historyPanel = null!;
 
-  /// <summary>
-  ///  Clean up any resources being used.
-  /// </summary>
-  /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
   protected override void Dispose(bool disposing) {
     if (disposing && (components != null))
       components.Dispose();
@@ -32,113 +28,58 @@ partial class ChatForm {
 
   #region Windows Form Designer generated code
 
-  /// <summary>
-  ///  Required method for Designer support - do not modify
-  ///  the contents of this method with the code editor.
-  /// </summary>
   private void InitializeComponent() {
     components = new System.ComponentModel.Container();
-    transcript = new Anywhere.Controls.ChatTranscriptPanel();
-    permissionPanel = new Anywhere.Controls.PermissionDiffPanel();
-    inputPanel = new Anywhere.Controls.ChatInputPanel();
-    debugLog = new Anywhere.Controls.DebugLog();
-    restartBar = new System.Windows.Forms.Panel();
-    restartButton = new System.Windows.Forms.Button();
-    menuStrip = new System.Windows.Forms.MenuStrip();
-    viewMenu = new System.Windows.Forms.ToolStripMenuItem();
-    debugLogMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-    agentMenu = new System.Windows.Forms.ToolStripMenuItem();
-    manageProfilesMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-    profilePicker = new System.Windows.Forms.ToolStripComboBox();
-    changeDirButton = new System.Windows.Forms.ToolStripButton();
+    SuspendLayout();
 
-    //
-    // debugLog
-    //
-    debugLog.Dock = System.Windows.Forms.DockStyle.Bottom;
-    debugLog.Height = 160;
-    debugLog.Visible = false;
-    //
-    // restartButton
-    //
-    restartButton.Text = "Restart agent";
-    restartButton.Size = new Size(120, 28);
-    restartButton.Dock = System.Windows.Forms.DockStyle.Left;
+    transcript = new ChatTranscriptPanel();
+    permissionPanel = new PermissionDiffPanel();
+    inputPanel = new ChatInputPanel();
+    debugLog = new DebugLog { Dock = DockStyle.Bottom, Height = 160, Visible = false, BackColor = Colors.Surface, ForeColor = Colors.Text };
+    restartButton = new RoundedButton { Text = "Restart Agent", Look = ButtonLook.Outline, Location = new Point(16, 8) };
+    restartBar = new SurfacePanel { Dock = DockStyle.Top, Height = 48, BackColor = Colors.Background, Borders = Edges.Bottom, Visible = false };
     restartButton.Click += OnRestartAgentClicked;
-    //
-    // restartBar
-    //
-    restartBar.Dock = System.Windows.Forms.DockStyle.Top;
-    restartBar.Height = 36;
-    restartBar.Padding = new System.Windows.Forms.Padding(4);
-    restartBar.Visible = false;
     restartBar.Controls.Add(restartButton);
-    //
-    // profilePicker
-    //
-    profilePicker.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-    profilePicker.AutoSize = false;
-    profilePicker.Width = 200;
-    profilePicker.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
-    profilePicker.SelectedIndexChanged += OnProfilePickerChanged;
-    //
-    // changeDirButton
-    //
-    changeDirButton.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
-    changeDirButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-    changeDirButton.Text = "(no directory)";
-    changeDirButton.ToolTipText = "Choose a working directory";
-    // Click handler wired in ChatForm.cs.
-    //
-    // debugLogMenuItem
-    //
-    debugLogMenuItem.Text = "&Debug Log";
-    debugLogMenuItem.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.D;
-    debugLogMenuItem.CheckOnClick = true;
-    debugLogMenuItem.Click += OnToggleDebugLog;
-    //
-    // viewMenu
-    //
-    viewMenu.Text = "&View";
-    viewMenu.DropDownItems.Add(debugLogMenuItem);
-    //
-    // manageProfilesMenuItem
-    //
-    manageProfilesMenuItem.Text = "&Manage Profiles…";
-    manageProfilesMenuItem.Click += OnManageProfilesClicked;
-    //
-    // agentMenu
-    //
-    agentMenu.Text = "&Agent";
-    agentMenu.DropDownItems.Add(manageProfilesMenuItem);
-    //
-    // menuStrip
-    //
-    menuStrip.Items.Add(agentMenu);
-    menuStrip.Items.Add(viewMenu);
-    menuStrip.Items.Add(profilePicker);
-    menuStrip.Items.Add(changeDirButton);
-    //
-    // inputPanel
-    //
-    inputPanel.Dock = System.Windows.Forms.DockStyle.Bottom;
-    inputPanel.Height = 72;
-    //
-    // ChatForm
-    //
+
+    // Header: agent, model and folder pills on the left; settings and history on the right.
+    agentPill = new PillButton { Text = "Agent", Leading = Glyph.Terminal, Chevron = true };
+    modelPill = new PillButton { Text = "Model", Chevron = true };
+    folderPill = new PillButton { Text = "(no directory)", Leading = Glyph.Folder, Muted = true };
+    settingsButton = new IconButton { Glyph = Glyph.Gear, ToolTipText = "Settings" };
+    historyButton = new IconButton { Glyph = Glyph.History, ToolTipText = "Conversation History" };
+    headerBar = new SurfacePanel { Dock = DockStyle.Top, Height = 48, BackColor = Colors.Background, Borders = Edges.Bottom };
+    headerBar.Controls.Add(agentPill);
+    headerBar.Controls.Add(modelPill);
+    headerBar.Controls.Add(folderPill);
+    headerBar.Controls.Add(settingsButton);
+    headerBar.Controls.Add(historyButton);
+    headerBar.Layout += (_, _) => LayoutHeader();
+    agentPill.SizeChanged += (_, _) => LayoutHeader();
+    modelPill.SizeChanged += (_, _) => LayoutHeader();
+
+    historyPanel = new HistoryPanel { Dock = DockStyle.Right, Visible = false };
+
+    inputPanel.Dock = DockStyle.Bottom;
+
+    // Docking resolves last-added-first: the title bar (moved last on load) claims the top edge, then the
+    // history column, header, restart bar, prompt, permission card, debug log, and the transcript fills the rest.
     Controls.Add(transcript);
-    Controls.Add(restartBar);
-    Controls.Add(menuStrip);
     Controls.Add(debugLog);
     Controls.Add(permissionPanel);
     Controls.Add(inputPanel);
-    MainMenuStrip = menuStrip;
+    Controls.Add(restartBar);
+    Controls.Add(headerBar);
+    Controls.Add(historyPanel);
 
-    AutoScaleMode = AutoScaleMode.Font;
-    ClientSize = new Size(800, 450);
-    // FIXME: Regression: App icon is missing
+    AutoScaleMode = AutoScaleMode.None;
+    ClientSize = new Size(1100, 720);
+    MinimumSize = new Size(760, 520);
     StartPosition = FormStartPosition.CenterScreen;
-    Text = "Conversation";
+    Text = "Anywhere";
+    ShowLogo = true;
+
+    ResumeLayout(performLayout: false);
+    PerformLayout();
   }
 
   #endregion

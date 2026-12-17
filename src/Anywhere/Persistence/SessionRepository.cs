@@ -28,6 +28,15 @@ public sealed class SessionRepository {
     await db.SaveChangesAsync();
   }
 
+  /// <summary>Sessions that are not archived, newest first.</summary>
   public Task<List<Session>> ListAllAsync()
-      => db.Sessions.AsNoTracking().OrderByDescending(s => s.Id).ToListAsync();
+      => db.Sessions.AsNoTracking().Where(s => s.ArchivedAt == null).OrderByDescending(s => s.Id).ToListAsync();
+
+  /// <summary>Hides a session from the lists. Its messages stay in the database.</summary>
+  public async Task ArchiveAsync(int sessionId) {
+    var session = await db.Sessions.FindAsync(sessionId)
+      ?? throw new InvalidOperationException($"Session {sessionId} not found.");
+    session.ArchivedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+  }
 }

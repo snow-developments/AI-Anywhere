@@ -48,7 +48,18 @@ while True:
         send({"jsonrpc": "2.0", "id": msg_id, "result": {"protocolVersion": 1}})
     elif method == "session/new":
         # NewSessionResponse requires a sessionId.
-        send({"jsonrpc": "2.0", "id": msg_id, "result": {"sessionId": "fake-session-id"}})
+        send({"jsonrpc": "2.0", "id": msg_id, "result": {
+            "sessionId": "fake-session-id",
+            "models": {
+                "currentModelId": "fake-fast",
+                "availableModels": [
+                    {"modelId": "fake-fast", "name": "Fake Fast"},
+                    {"modelId": "fake-smart", "name": "Fake Smart"},
+                ],
+            },
+        }})
+    elif method == "session/set_model":
+        send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
     elif method == "session/prompt":
         prompt_blocks = msg.get("params", {}).get("prompt", [])
         prompt_text = "".join(b.get("text", "") for b in prompt_blocks)

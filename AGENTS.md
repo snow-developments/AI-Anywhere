@@ -32,6 +32,19 @@ dotnet format Anywhere.slnx --verify-no-changes                              # s
 dotnet cslint                                                                 # lint (required tool, see .config/dotnet-tools.json)
 ```
 
+### FormShot
+
+`.agents/tools/FormShot` opens one form in isolation against a seeded temporary
+database and saves a PNG, so UI changes can be checked without driving the app:
+
+```bash
+dotnet run --project .agents/tools/FormShot --artifacts-path .agents/tools/FormShot/obj/artifacts -- <FormName> <out.png> [--delay ms] [--click x,y]... [--tree] [--edges] [--deactivate] [--maximize] [--hit x,y]... [--dblclick-caption n] [--db file] [--keep]
+```
+
+`--edges` prints window versus client geometry and edge pixel runs (finds frame artifacts). `--deactivate` sends a focus-loss `WM_NCACTIVATE` before capture (finds non-client repaint artifacts). `--maximize` maximizes before capture and prints the window rectangle against the monitor work area (finds taskbar overlap). `--hit x,y` prints the `WM_NCHITTEST` code at a window-relative point (finds broken resize edges and caption areas). `--dblclick-caption n` sends `n` caption double-clicks and prints the window state after each.
+
+`<FormName>` is any `Form` type in the Anywhere assembly (`SplashForm`, `AgentProfileForm`, `AddModelForm`, `ChatForm`).
+
 `dotnet-ef` and `cslint` are local tools pinned in `.config/dotnet-tools.json`
 (the standard tool-manifest path created by `dotnet new tool-manifest`) — run
 `dotnet tool restore` from the repo root before using either of them.

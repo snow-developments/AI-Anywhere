@@ -1,8 +1,4 @@
-﻿using System;
-using System.ComponentModel;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Windows.Forms;
+﻿using System.ComponentModel;
 using Anywhere.Design;
 
 namespace Anywhere.Controls;
@@ -11,24 +7,19 @@ namespace Anywhere.Controls;
 public enum ChatRole { User, Agent, System }
 
 /// <summary>
-/// One chat message: a Markdown body inset by <see cref="Control.Padding"/> on a
-/// role-tinted rounded-rectangle background. The host owns geometry — call
-/// <see cref="Measure"/> to find the size for a width cap, then set
-/// <see cref="Control.Width"/> and call <see cref="LayoutBody"/>. The bubble
-/// does not auto-size.
+/// One chat message from the design canvas: a Markdown body on a 12px-radius bubble. User bubbles are
+/// the selected-gray fill, agent bubbles the surface fill with a 1px border, system notes are bare
+/// muted text. The host owns geometry: call <see cref="Measure"/> for the size under a width cap, set
+/// <see cref="Control.Width"/>, then call <see cref="LayoutBody"/>.
 /// </summary>
-public sealed class ChatBubble : Panel {
-  private const int cornerRadius = Spacing.Small;
+public sealed class ChatBubble : D2DControl {
+  private const int radius = 12;
 
-  private readonly MarkdownLabel body = new();
+  private readonly MarkdownLabel body = new() { Font = Typography.Ui(13) };
   private ChatRole role = ChatRole.Agent;
 
   public ChatBubble() {
-    DoubleBuffered = true;
-    // The rounded fill is size-dependent — a grow must repaint the whole
-    // control, not just the newly exposed strip, or old edges pile up.
-    SetStyle(ControlStyles.ResizeRedraw, true);
-    Padding = new Padding(Spacing.Medium, Spacing.Small, Spacing.Medium, Spacing.Small);
+    Padding = new Padding(14, 9, 14, 9);
     Controls.Add(body);
     ApplyRoleColors();
   }
@@ -69,46 +60,27 @@ public sealed class ChatBubble : Panel {
   }
 
   private Color FillColor => role switch {
-    ChatRole.User => Colors.Accent,
-    ChatRole.System => SystemColors.Control,
-    _ => SystemColors.ControlLight,
+    ChatRole.User => Colors.Selected,
+    ChatRole.System => Parent?.BackColor ?? Colors.Background,
+    _ => Colors.Surface,
   };
-
-  private Color TextColor => role == ChatRole.User ? Color.White : SystemColors.ControlText;
 
   private void ApplyRoleColors() {
     // The Direct2D body clears to its own BackColor, so match it to the bubble
-    // fill — otherwise a rectangular seam shows through the rounded corners.
+    // fill; otherwise a rectangular seam shows through the rounded corners.
     body.BackColor = FillColor;
-    body.ForeColor = TextColor;
+    body.ForeColor = role == ChatRole.System ? Colors.Muted : Colors.Text;
   }
 
   protected override void OnParentChanged(EventArgs e) {
     base.OnParentChanged(e);
-    // Area outside the rounded fill blends into the transcript.
-    if (Parent is not null) BackColor = Parent.BackColor;
+    ApplyRoleColors();
   }
 
-  protected override void OnPaint(PaintEventArgs e) {
-    base.OnPaint(e);
-    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-    using var path = RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), cornerRadius);
-    using var fill = new SolidBrush(FillColor);
-    e.Graphics.FillPath(fill, path);
-  }
-
-  private static GraphicsPath RoundedRect(Rectangle r, int radius) {
-    var d = radius * 2;
-    var path = new GraphicsPath();
-    if (d <= 0 || r.Width <= 0 || r.Height <= 0) {
-      path.AddRectangle(r);
-      return path;
-    }
-    path.AddArc(r.X, r.Y, d, d, 180, 90);
-    path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-    path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-    path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-    path.CloseFigure();
-    return path;
+  protected override void Render(D2DCanvas canvas, Rectangle bounds) {
+    if (role == ChatRole.System) return;
+    var rect = new RectangleF(0, 0, bounds.Width, bounds.Height);
+    canvas.FillRoundRect(rect, radius, FillColor);
+    if (role == ChatRole.Agent) canvas.StrokeRoundRect(rect, radius, Colors.Border);
   }
 }
