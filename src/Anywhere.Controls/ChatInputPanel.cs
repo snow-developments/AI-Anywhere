@@ -10,7 +10,12 @@ namespace Anywhere.Controls;
 /// </summary>
 public sealed class ChatInputPanel : D2DControl {
   private const int promptHeight = 96;
-  private static readonly string[] suggestions = ["Explain this project", "Find the next TODO", "Review my last change", "Run the tests"];
+  private static readonly (Glyph Leading, string Text)[] suggestions = [
+    (Glyph.Document, "Explain this project"),
+    (Glyph.CheckSquare, "Find the next TODO"),
+    (Glyph.GitBranch, "Review my last change"),
+    (Glyph.Play, "Run the tests"),
+  ];
 
   private readonly SurfacePanel prompt = new() { Radius = 12, Borders = Edges.All };
   private readonly TextBox inputBox = new() {
@@ -49,8 +54,8 @@ public sealed class ChatInputPanel : D2DControl {
     prompt.Controls.Add(sendButton);
     Controls.Add(prompt);
 
-    foreach (var text in suggestions) {
-      var chip = new PillButton { Text = text };
+    foreach (var (leading, text) in suggestions) {
+      var chip = new PillButton { Leading = leading, Text = text };
       chip.Click += (_, _) => {
         inputBox.Text = text;
         inputBox.Focus();
@@ -112,7 +117,8 @@ public sealed class ChatInputPanel : D2DControl {
     inputBox.SetBounds(14, 12, Math.Max(0, prompt.Width - 28), 44);
     plusButton.Location = new Point(8, promptHeight - 8 - plusButton.Height);
     sendButton.Location = new Point(prompt.Width - 8 - sendButton.Width, promptHeight - 8 - sendButton.Height);
-    var x = 16;
+    var chipsWidth = chips.Sum(c => c.Width) + (Math.Max(0, chips.Count - 1) * 8);
+    var x = Math.Max(16, (Width - chipsWidth) / 2);
     foreach (var chip in chips) {
       chip.Location = new Point(x, 8 + promptHeight + 8);
       x += chip.Width + 8;

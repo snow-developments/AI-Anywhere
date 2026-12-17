@@ -6,6 +6,10 @@ namespace Anywhere.Controls;
 /// <summary>Fully rounded 30px chip: optional leading icon, 13px label, optional chevron. Used for the agent, model and folder pills and the suggestion chips.</summary>
 public sealed class PillButton : D2DControl {
   private const int pad = 12;
+  private Glyph leading;
+  private bool chevron;
+  private bool muted;
+  private int maxWidth = 360;
   private bool hover;
   private bool pressed;
 
@@ -19,17 +23,45 @@ public sealed class PillButton : D2DControl {
   }
 
   [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-  public Glyph Leading { get; set; }
+  public Glyph Leading {
+    get => leading;
+    set {
+      if (leading == value) return;
+      leading = value;
+      Refit();
+    }
+  }
 
   [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-  public bool Chevron { get; set; }
+  public bool Chevron {
+    get => chevron;
+    set {
+      if (chevron == value) return;
+      chevron = value;
+      Refit();
+    }
+  }
 
   /// <summary>Muted text, for the folder path.</summary>
   [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-  public bool Muted { get; set; }
+  public bool Muted {
+    get => muted;
+    set {
+      if (muted == value) return;
+      muted = value;
+      Invalidate();
+    }
+  }
 
   [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-  public int MaxWidth { get; set; } = 360;
+  public int MaxWidth {
+    get => maxWidth;
+    set {
+      if (maxWidth == value) return;
+      maxWidth = value;
+      Refit();
+    }
+  }
 
   public override Size GetPreferredSize(Size proposedSize) {
     var text = (int)Math.Ceiling(D2DCanvas.Shared.Measure(Text, Font).Width);
@@ -37,10 +69,14 @@ public sealed class PillButton : D2DControl {
     return new Size(Math.Min(width, MaxWidth), Height);
   }
 
-  protected override void OnTextChanged(EventArgs e) {
-    base.OnTextChanged(e);
+  private void Refit() {
     if (AutoSize) Size = GetPreferredSize(Size.Empty);
     Invalidate();
+  }
+
+  protected override void OnTextChanged(EventArgs e) {
+    base.OnTextChanged(e);
+    Refit();
   }
 
   protected override void OnMouseEnter(EventArgs e) {
