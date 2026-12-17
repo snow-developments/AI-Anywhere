@@ -14,6 +14,10 @@
       (`[text](url)`) should render as blue, clickable text with the usual
       link affordances (pointer cursor, hover state, opens in the default
       browser) in `MarkdownLabel` / `ChatTranscriptPanel`.
+- [ ] Automatically start the auth workflow when the Claude ACP agent returns
+      "Authentication required": show a modal dialog that launches `claude /login`
+      in a visible terminal, then retry the prompt after it exits. The agent reports no
+      `authMethods`, so the app cannot rely on ACP `authenticate`.
 
 ## Branding
 
